@@ -1,0 +1,13 @@
+2026.*.md
+design-notes/
+ttokdi-website.zip
+*.zip
+outputs/
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+.openai/
+.sites-runtime/
+.sites-checkout/

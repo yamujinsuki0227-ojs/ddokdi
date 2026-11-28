@@ -53,7 +53,14 @@ npm run build
 
 ## 콘텐츠와 이미지 교체 위치
 
+- 현재 최종 투명 로고 원본: `assets/ttokdi-logo-transparent-v2.png`
+- 이전 불투명 로고 원본: `assets/ttokdi-logo-final-bg-removed.png`
+- 이전 로고 원본: `assets/ttokdi-logo-final-261127.png`
+- 배포용 로고: `dist/assets/ttokdi-logo.png`
+- 교육 현장 사진: `assets/field-photo-01.jpg` ~ `assets/field-photo-03.jpg`
+- 교육 현장 사진 배치·대체텍스트: `src/site.mjs`의 `fieldPhotos`
 - 강사 사진 원본: `assets/oh-jungsook-profile.png`
+- 홈페이지용 투명 배경 사진: `assets/oh-jungsook-profile-transparent.png`
 - 배포용 복사본: `dist/assets/oh-jungsook-profile.png`
 - 권장 비율: 세로형 2:3, 최소 832 × 1248px
 - 공통 콘텐츠·페이지 데이터: `src/site.mjs`
