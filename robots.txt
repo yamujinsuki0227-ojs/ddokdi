@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://ttokdi-ai-teacher.yamujinsuki0227.chatgpt.site/sitemap.xml

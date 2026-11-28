@@ -1,5 +1,35 @@
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#site-navigation');
+const submenuGroups = [...document.querySelectorAll('[data-submenu]')];
+const submenuToggles = [...document.querySelectorAll('.submenu-toggle')];
+
+const setSubmenu = (group, open, returnFocus = false) => {
+  if (!group) return;
+  group.classList.toggle('is-open', open);
+  const toggle = group.querySelector('.submenu-toggle');
+  toggle?.setAttribute('aria-expanded', String(open));
+  if (!open && returnFocus) toggle?.focus();
+};
+
+const closeSubmenus = except => {
+  submenuGroups.forEach(group => {
+    if (group !== except) setSubmenu(group, false);
+  });
+};
+
+submenuToggles.forEach(toggle => {
+  toggle.addEventListener('click', event => {
+    event.stopPropagation();
+    const group = toggle.closest('[data-submenu]');
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    closeSubmenus(group);
+    setSubmenu(group, open);
+  });
+});
+
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('[data-submenu]')) closeSubmenus();
+});
 
 if (menuButton && navigation) {
   const links = [...navigation.querySelectorAll('a')];
@@ -9,15 +39,23 @@ if (menuButton && navigation) {
     menuButton.setAttribute('aria-expanded', String(open));
     menuButton.querySelector('.menu-label').textContent = open ? '닫기' : '메뉴';
     if (open) links[0]?.focus();
+    if (!open) closeSubmenus();
     if (!open && returnFocus) menuButton.focus();
   };
 
   menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
   links.forEach(link => link.addEventListener('click', () => setMenu(false)));
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') setMenu(false, true);
+    if (event.key === 'Escape') {
+      const openSubmenu = submenuGroups.find(group => group.classList.contains('is-open'));
+      if (openSubmenu) {
+        setSubmenu(openSubmenu, false, true);
+        return;
+      }
+      if (menuButton.getAttribute('aria-expanded') === 'true') setMenu(false, true);
+    }
     if (event.key === 'Tab' && menuButton.getAttribute('aria-expanded') === 'true') {
-      const focusable = [menuButton, ...links];
+      const focusable = [menuButton, ...navigation.querySelectorAll('a, button:not([disabled])')];
       const first = focusable[0];
       const last = focusable.at(-1);
       if (event.shiftKey && document.activeElement === first) {
@@ -47,6 +85,11 @@ if (form) {
     message: '문의 내용을 10자 이상 입력해 주세요.',
     privacy: '개인정보 수집 동의가 필요합니다.',
   };
+
+  const requestedType = new URLSearchParams(window.location.search).get('type');
+  if (['organization', 'business', 'senior', 'other'].includes(requestedType)) {
+    form.elements.inquiryType.value = requestedType;
+  }
 
   const validate = field => {
     const error = document.querySelector(`#${field.id}-error`);

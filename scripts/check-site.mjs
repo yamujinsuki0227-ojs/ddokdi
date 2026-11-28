@@ -10,6 +10,7 @@ const expected = [
   'field/index.html', 'reviews/index.html', 'contact/index.html',
   'sitemap/index.html', '404.html', 'sitemap.xml', 'robots.txt',
   'assets/site.css', 'assets/site.js', 'assets/oh-jungsook-profile.png',
+  'assets/ttokdi-logo.png',
 ];
 const failures = [];
 
@@ -66,13 +67,37 @@ for (const id of ['inquiry-type','name','contact-method','audience','schedule','
   if (!contact.includes(`for="${id}"`)) failures.push(`contact: missing label for ${id}`);
 }
 if (!contact.includes('aria-live="polite"')) failures.push('contact: missing accessible live status');
+const home = await readFile(path.join(dist, 'index.html'), 'utf8');
+if (!home.includes('class="logo-image"') || !home.includes('/assets/ttokdi-logo.png')) failures.push('home: missing final brand logo');
+if (/<a class="logo"[^>]*>[\s\S]*?<span>똑디쌤/.test(home)) failures.push('home: duplicated brand text beside logo');
+if ((home.match(/class="brand-instructor">오정숙 강사<\/span>/g) || []).length !== 2) failures.push('home: instructor brand label must appear in header and footer');
+for (const marker of ['id="submenu-programs"', 'id="submenu-field"', '/programs/business-ai/', '/field/#organization']) {
+  if (!home.includes(marker)) failures.push(`home: missing navigation marker ${marker}`);
+}
+const fieldPage = await readFile(path.join(dist, 'field', 'index.html'), 'utf8');
+for (const id of ['business-ai', 'senior-smartphone', 'organization']) {
+  if (!fieldPage.includes(`id="${id}"`)) failures.push(`field: missing case anchor ${id}`);
+}
+for (const number of ['01', '02', '03']) {
+  if (!fieldPage.includes(`/assets/field-photo-${number}.jpg`)) failures.push(`field: missing field photo ${number}`);
+  try { await access(path.join(dist, 'assets', `field-photo-${number}.jpg`)); } catch { failures.push(`assets: missing field-photo-${number}.jpg`); }
+}
+const reviewsPage = await readFile(path.join(dist, 'reviews', 'index.html'), 'utf8');
+if ((reviewsPage.match(/class="review-card"/g) || []).length !== 4) failures.push('reviews: expected 4 published review cards');
+for (const author of ['김○○', '이○○', '박○○', '최○○']) {
+  if (!reviewsPage.includes(author)) failures.push(`reviews: missing masked author ${author}`);
+}
+if (reviewsPage.includes('후기 등록 대기')) failures.push('reviews: placeholder review remains');
 const script = await readFile(path.join(dist, 'assets', 'site.js'), 'utf8');
-for (const behavior of ['Escape', 'aria-expanded', '문의 채널 준비 중', 'fetch(']) {
+for (const behavior of ['Escape', 'aria-expanded', 'setSubmenu', 'submenu-toggle', '문의 채널 준비 중', 'fetch(']) {
   if (!script.includes(behavior)) failures.push(`site.js: missing behavior ${behavior}`);
 }
 const css = await readFile(path.join(dist, 'assets', 'site.css'), 'utf8');
 for (const breakpoint of ['max-width: 900px', 'max-width: 620px', 'max-width: 380px', 'prefers-reduced-motion']) {
   if (!css.includes(breakpoint)) failures.push(`site.css: missing ${breakpoint}`);
+}
+for (const navigationStyle of ['nav-group', 'focus-within', 'submenu']) {
+  if (!css.includes(navigationStyle)) failures.push(`site.css: missing ${navigationStyle}`);
 }
 
 if (failures.length) {

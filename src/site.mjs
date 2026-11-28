@@ -6,14 +6,26 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const siteUrl = (process.env.SITE_URL || 'https://ttokdi-ai-teacher.yamujinsuki0227.chatgpt.site').replace(/\/$/, '');
 const contactEndpoint = process.env.CONTACT_ENDPOINT || '';
-const profileSource = path.join(root, 'assets', 'oh-jungsook-profile.png');
+const profileSource = path.join(root, 'assets', 'oh-jungsook-profile-transparent.png');
+const logoSource = path.join(root, 'assets', 'ttokdi-logo-transparent-v2.png');
+const fieldPhotoSources = ['01', '02', '03'].map(number => path.join(root, 'assets', `field-photo-${number}.jpg`));
 
-const navItems = [
-  ['/', '홈', 'home'],
-  ['/about/', '강사 소개', 'about'],
-  ['/programs/', '강의 안내', 'programs'],
-  ['/field/', '교육 현장', 'field'],
-  ['/reviews/', '후기·FAQ', 'reviews'],
+const fieldPhotos = {
+  '01': ['/assets/field-photo-01.jpg', 728, 545, '매장에서 스마트폰으로 사진을 살펴보는 교육 참여자'],
+  '02': ['/assets/field-photo-02.jpg', 732, 547, '스마트폰의 AI 도구를 실습하는 교육 참여자의 손'],
+  '03': ['/assets/field-photo-03.jpg', 809, 1001, '노트북과 스마트폰으로 AI 활용 수업에 참여하는 강의실 모습'],
+};
+
+const programSubmenu = [
+  ['/programs/business-ai/', '소상공인 AI 마케팅', 'business'],
+  ['/programs/senior-smartphone/', '시니어 스마트폰', 'senior'],
+  ['/contact/?type=organization', '기관 맞춤 출강', 'contact'],
+];
+
+const fieldSubmenu = [
+  ['/field/#business-ai', '소상공인 AI 현장'],
+  ['/field/#senior-smartphone', '시니어 스마트폰 현장'],
+  ['/field/#organization', '기관 맞춤 출강 현장'],
 ];
 
 const pageMeta = {
@@ -52,8 +64,9 @@ function programCard({ tone = '', tag, title, description, href, link = '자세�
   return `<article class="program-card"><div class="program-art ${tone}"><span class="tag">${tag}</span><h3>${title}</h3></div><div class="program-copy"><p>${description}</p><a class="text-link" href="${href}">${link}<span aria-hidden="true">＋</span></a></div></article>`;
 }
 
-function caseCard({ tag, title, description, number }) {
-  return `<article class="case-card"><div class="case-image" role="img" aria-label="실제 교육 현장 사진 교체 영역"><span>현장 사진 ${number}</span><small>공개 동의 확인 후 교체</small></div><div class="case-copy"><span class="tag">${tag}</span><h3>${title}</h3><p>${description}</p><dl class="case-meta"><div><dt>기관명</dt><dd>확인 후 입력</dd></div><div><dt>일시·대상</dt><dd>확인 후 입력</dd></div><div><dt>목표·결과물</dt><dd>확인 후 입력</dd></div></dl></div></article>`;
+function caseCard({ tag, title, description, number, id = '' }) {
+  const [src, width, height, alt] = fieldPhotos[number];
+  return `<article class="case-card"${id ? ` id="${id}"` : ''}><div class="case-image photo-${number}"><img src="${src}" width="${width}" height="${height}" alt="${alt}" loading="lazy" decoding="async"><span class="case-photo-label">현장 사진 ${number}</span></div><div class="case-copy"><span class="tag">${tag}</span><h3>${title}</h3><p>${description}</p><dl class="case-meta"><div><dt>기관명</dt><dd>확인 후 입력</dd></div><div><dt>일시·대상</dt><dd>확인 후 입력</dd></div><div><dt>목표·결과물</dt><dd>확인 후 입력</dd></div></dl></div></article>`;
 }
 
 function ctaSection(title, description, href = '/contact/', label = '강의 문의하기') {
@@ -64,25 +77,35 @@ function faqAccordion(items) {
   return `<div class="faq-list">${items.map(([question, answer], i) => `<details${i === 0 ? ' open' : ''}><summary>${question}</summary><div class="faq-answer"><p>${answer}</p></div></details>`).join('')}</div>`;
 }
 
+function reviewCard({ quote, author, context, course }) {
+  return `<article class="review-card"><div class="review-rating"><span aria-hidden="true">★★★★★</span><span class="visually-hidden">별점 5점 만점에 5점</span></div><blockquote><p>${quote}</p></blockquote><div class="review-author"><span class="review-avatar" aria-hidden="true">${author.charAt(0)}</span><div><strong>${author} <small>${context}</small></strong><span>${course}</span></div></div></article>`;
+}
+
+function dropdownNav({ id, href, label, active, activeKeys, items }) {
+  const current = activeKeys.includes(active);
+  const links = items.map(([itemHref, itemLabel, itemKey]) => `<a href="${itemHref}"${itemKey && active === itemKey ? ' aria-current="page"' : ''}>${itemLabel}</a>`).join('');
+  return `<div class="nav-group${current ? ' current' : ''}" data-submenu><div class="nav-parent-row"><a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a><button class="submenu-toggle" type="button" aria-expanded="false" aria-controls="${id}" aria-haspopup="true"><span class="visually-hidden">${label} 하위 메뉴</span><span class="submenu-chevron" aria-hidden="true"></span></button></div><div class="submenu" id="${id}">${links}</div></div>`;
+}
+
 function header(active) {
-  const nav = navItems.map(([href, label, key]) => `<a href="${href}"${active === key || (active === 'business' && key === 'programs') || (active === 'senior' && key === 'programs') ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const nav = `<a href="/"${active === 'home' ? ' aria-current="page"' : ''}>홈</a><a href="/about/"${active === 'about' ? ' aria-current="page"' : ''}>강사 소개</a>${dropdownNav({ id: 'submenu-programs', href: '/programs/', label: '강의 안내', active, activeKeys: ['programs', 'business', 'senior'], items: programSubmenu })}${dropdownNav({ id: 'submenu-field', href: '/field/', label: '교육 현장', active, activeKeys: ['field'], items: fieldSubmenu })}<a href="/reviews/"${active === 'reviews' ? ' aria-current="page"' : ''}>후기·FAQ</a>`;
   return `<div class="topbar">설명 5분, 따라하기 25분. <strong>오늘 한 가지를 내 것으로 만드는 수업</strong></div>
-  <header class="site-header"><div class="header-inner wrap"><a class="logo" href="/" aria-label="똑디쌤 홈페이지"><span class="logo-mark">똑디</span><span>똑디쌤 <small>오정숙 강사</small></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation"><span class="menu-label">메뉴</span><span class="menu-icon" aria-hidden="true"></span></button><nav class="site-nav" id="site-navigation" aria-label="주 메뉴">${nav}<a class="nav-contact" href="/contact/"${active === 'contact' ? ' aria-current="page"' : ''}>강의 문의</a></nav></div></header>`;
+  <header class="site-header"><div class="header-inner wrap"><a class="logo" href="/" aria-label="똑디쌤 오정숙 강사 홈페이지"><span class="logo-image-frame"><img class="logo-image" src="/assets/ttokdi-logo.png" width="1309" height="1202" alt=""></span><span class="brand-instructor">오정숙 강사</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation"><span class="menu-label">메뉴</span><span class="menu-icon" aria-hidden="true"></span></button><nav class="site-nav" id="site-navigation" aria-label="주 메뉴">${nav}<a class="nav-contact" href="/contact/"${active === 'contact' ? ' aria-current="page"' : ''}>강의 문의</a></nav></div></header>`;
 }
 
 function footer() {
-  return `<footer class="site-footer"><div class="wrap footer-grid"><div><a class="logo footer-logo" href="/"><span class="logo-mark">똑디</span><span>똑디쌤 <small>오정숙 강사</small></span></a><p>AI 활용 교육 · 시니어 스마트폰 · 기관 출강</p></div><nav aria-label="하단 메뉴"><a href="/about/">강사 소개</a><a href="/programs/">강의 안내</a><a href="/field/">교육 현장</a><a href="/reviews/">후기·FAQ</a><a href="/contact/">문의</a><a href="/sitemap/">사이트맵</a></nav><div class="footer-note"><p>연락처와 공식 채널은 확인 후 공개합니다.</p><p>© 2026 똑디쌤 오정숙 강사</p></div></div></footer>`;
+  return `<footer class="site-footer"><div class="wrap footer-grid"><div><a class="logo footer-logo" href="/" aria-label="똑디쌤 오정숙 강사 홈페이지"><span class="logo-image-frame"><img class="logo-image" src="/assets/ttokdi-logo.png" width="1309" height="1202" alt=""></span><span class="brand-instructor">오정숙 강사</span></a><p>AI 활용 교육 · 시니어 스마트폰 · 기관 출강</p></div><nav aria-label="하단 메뉴"><a href="/about/">강사 소개</a><a href="/programs/">강의 안내</a><a href="/field/">교육 현장</a><a href="/reviews/">후기·FAQ</a><a href="/contact/">문의</a><a href="/sitemap/">사이트맵</a></nav><div class="footer-note"><p>연락처와 공식 채널은 확인 후 공개합니다.</p><p>© 2026 똑디쌤 오정숙 강사</p></div></div></footer>`;
 }
 
 function layout(active, content, options = {}) {
   const [title, description, route] = pageMeta[active];
   const canonical = `${siteUrl}${route}`;
   const noindex = options.noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow">';
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#132a20"><meta name="description" content="${description}">${noindex}<title>${title}</title><link rel="canonical" href="${canonical}"><meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:site_name" content="똑디쌤 오정숙 강사"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${siteUrl}/assets/oh-jungsook-profile.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%23132a20'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='24' font-weight='800' fill='%23cafa82'%3E똑디%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="/assets/site.css"><script src="/assets/site.js" defer></script></head><body data-page="${active}"><a class="skip-link" href="#main">본문 바로가기</a>${header(active)}<main id="main">${content}</main>${footer()}</body></html>`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#132a20"><meta name="description" content="${description}">${noindex}<title>${title}</title><link rel="canonical" href="${canonical}"><meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:site_name" content="똑디쌤 오정숙 강사"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${siteUrl}/assets/oh-jungsook-profile.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/ttokdi-logo.png" type="image/png"><link rel="stylesheet" href="/assets/site.css"><script src="/assets/site.js" defer></script></head><body data-page="${active}"><a class="skip-link" href="#main">본문 바로가기</a>${header(active)}<main id="main">${content}</main>${footer()}</body></html>`;
 }
 
 const home = layout('home', `
-<section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow light">소상공인 AI 마케팅 · 시니어 스마트폰 교육</p><h1>어렵던 디지털을<br><em>내 손으로 해내는</em><br>수업</h1><p class="lead">가게 홍보 글 한 편, 스마트폰 기능 한 가지. 똑디쌤과 함께 직접 해보고 수업이 끝난 뒤에도 혼자 쓸 수 있게 배웁니다.</p><div class="hero-actions">${button('/programs/', '내게 맞는 강의 보기', 'lime')}${button('/contact/', '기관 출강 문의', 'outline-light')}</div><ul class="hero-points"><li>초보자 눈높이</li><li>본인 기기로 실습</li><li>한 회차 한 결과물</li></ul></div><div class="portrait-card"><div class="portrait-halo" aria-hidden="true"></div><img src="/assets/oh-jungsook-profile.png" width="832" height="1248" alt="똑디쌤 오정숙 강사 프로필 사진" fetchpriority="high"><div class="portrait-caption"><strong>오정숙 · 똑디쌤</strong><span>소상공인 AI 마케팅 · 시니어 스마트폰 교육</span></div></div></div></section>
+<section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow light">소상공인 AI 마케팅 · 시니어 스마트폰 교육</p><h1>어렵던 디지털을<br><em>내 손으로 해내는</em><br>수업</h1><p class="lead">가게 홍보 글 한 편, 스마트폰 기능 한 가지. 똑디쌤과 함께 직접 해보고 수업이 끝난 뒤에도 혼자 쓸 수 있게 배웁니다.</p><div class="hero-actions">${button('/programs/', '내게 맞는 강의 보기', 'lime')}${button('/contact/', '기관 출강 문의', 'outline-light')}</div><ul class="hero-points"><li>초보자 눈높이</li><li>본인 기기로 실습</li><li>한 회차 한 결과물</li></ul></div><div class="portrait-card"><div class="portrait-halo" aria-hidden="true"></div><img src="/assets/oh-jungsook-profile.png" width="1024" height="1536" alt="똑디쌤 오정숙 강사 프로필 사진" fetchpriority="high"><div class="portrait-caption"><strong>오정숙 · 똑디쌤</strong><span>소상공인 AI 마케팅 · 시니어 스마트폰 교육</span></div></div></div></section>
 <section class="section white"><div class="wrap">${sectionHeading('이런 분께 맞습니다', '“나도 할 수 있을까요?”에서<br>“제가 해봤어요!”까지', '도구 이름을 외우는 시간보다 오늘 바로 사용할 결과물을 만드는 시간을 늘립니다.')}<div class="card-grid three"><article class="info-card"><div class="icon-box">${icons.store}</div><h3>홍보가 막막한 사장님</h3><p>블로그·인스타에 올릴 말을 찾고, 내 가게에 맞는 AI 활용법을 직접 익힙니다.</p><a class="text-link" href="/programs/business-ai/">소상공인 강의 보기<span aria-hidden="true">＋</span></a></article><article class="info-card"><div class="icon-box">${icons.phone}</div><h3>스마트폰이 낯선 어르신</h3><p>설정부터 생활 기능까지 본인 휴대전화로 천천히 반복하며 익힙니다.</p><a class="text-link" href="/programs/senior-smartphone/">시니어 강의 보기<span aria-hidden="true">＋</span></a></article><article class="info-card"><div class="icon-box">${icons.school}</div><h3>현장형 강사가 필요한 기관</h3><p>대상과 시간, 장소에 맞춰 한 회차 한 결과물이 남도록 수업을 설계합니다.</p><a class="text-link" href="/contact/">출강 상담하기<span aria-hidden="true">＋</span></a></article></div></div></section>
 <section class="section soft"><div class="wrap">${sectionHeading('대표 강의', '배우는 사람에 맞춰<br>수업을 고릅니다', '<a class="text-link heading-link" href="/programs/">강의 전체 보기<span aria-hidden="true">＋</span></a>')}<div class="card-grid three">${programCard({tag:'소상공인 · 4050',title:'우리 가게<br>AI 홍보 실습',description:'홍보 글, 이미지, 블로그·인스타 게시물까지 내 가게 자료로 만들어 봅니다.',href:'/programs/business-ai/'})}${programCard({tone:'dark',tag:'시니어 · 초급',title:'생활에 바로 쓰는<br>스마트폰',description:'글자 크기, 연락처, 알람, 캘린더 등 자주 쓰는 기능을 반복해서 익힙니다.',href:'/programs/senior-smartphone/'})}${programCard({tone:'gold',tag:'기관 · 맞춤 출강',title:'대상별<br>디지털·AI 특강',description:'교육 목표와 수강생 수준에 맞춰 시간표와 결과물을 조정합니다.',href:'/contact/',link:'맞춤 강의 문의'})}</div></div></section>
 <section class="section white"><div class="wrap method-panel"><div><p class="eyebrow light">똑디쌤의 수업 방식</p><h2>설명은 짧게,<br>손으로 해보는 시간은 길게.</h2><p>한 번에 많이 알려주기보다 한 기능을 끝까지 해냅니다. 질문은 반복해도 괜찮습니다.</p>${button('/about/', '수업 철학 보기', 'lime')}</div><div class="method-steps"><p class="method-number"><strong>5</strong><span>분 설명</span><strong>25</strong><span>분 따라하기</span></p><ol><li><b>01</b> 오늘 할 한 가지를 보여드립니다.</li><li><b>02</b> 본인 폰과 내 가게 자료로 직접 해봅니다.</li><li><b>03</b> 결과물을 저장하고 혼자 다시 해봅니다.</li></ol></div></div></section>
@@ -91,7 +114,7 @@ ${ctaSection('우리 기관과 가게에는<br>어떤 수업이 맞을까요?', 
 
 const about = layout('about', `
 <section class="page-hero"><div class="wrap">${breadcrumb([['홈','/'],['강사 소개']])}<p class="eyebrow">ABOUT TTOKDI</p><h1>배운 것을 내일도<br>혼자 쓸 수 있도록</h1><p class="lead">똑디쌤 오정숙은 소상공인과 시니어가 디지털 도구를 자신의 일과 생활에 연결하도록 돕는 실습형 강사입니다.</p></div></section>
-<section class="section white"><div class="wrap split"><figure class="profile-frame"><img src="/assets/oh-jungsook-profile.png" width="832" height="1248" alt="똑디쌤 오정숙 강사 프로필"><figcaption>오정숙 · 똑디쌤</figcaption></figure><div><p class="eyebrow">강사 철학</p><h2>“오늘 한 가지”가<br>쌓이면 자신감이 됩니다</h2><p class="lead">어려운 용어를 줄이고, 직접 누르며 확인하는 시간을 늘립니다. 틀린 곳에서 다시 시작할 수 있도록 같은 질문을 여러 번 받아도 괜찮은 수업을 만듭니다.</p><blockquote class="quote">설명 5분, 따라하기 25분.<br>한 회차에 한 결과물.</blockquote></div></div></section>
+<section class="section white"><div class="wrap split"><figure class="profile-frame"><img src="/assets/oh-jungsook-profile.png" width="1024" height="1536" alt="똑디쌤 오정숙 강사 프로필"><figcaption>오정숙 · 똑디쌤</figcaption></figure><div><p class="eyebrow">강사 철학</p><h2>“오늘 한 가지”가<br>쌓이면 자신감이 됩니다</h2><p class="lead">어려운 용어를 줄이고, 직접 누르며 확인하는 시간을 늘립니다. 틀린 곳에서 다시 시작할 수 있도록 같은 질문을 여러 번 받아도 괜찮은 수업을 만듭니다.</p><blockquote class="quote">설명 5분, 따라하기 25분.<br>한 회차에 한 결과물.</blockquote></div></div></section>
 <section class="section soft"><div class="wrap">${sectionHeading('전문 분야','두 대상, 하나의 목표','수업이 끝난 뒤 스스로 다시 해볼 수 있도록 돕습니다.')}<div class="card-grid two"><article class="info-card"><div class="icon-box">${icons.store}</div><h3>소상공인 AI·SNS 마케팅</h3><p>가게 소개, 홍보 글, 이미지, 카드뉴스와 채널 운영의 첫걸음을 실습합니다.</p></article><article class="info-card"><div class="icon-box">${icons.phone}</div><h3>시니어 스마트폰·디지털 자립</h3><p>화면 설정, 소통, 일정, 안전 등 일상에서 자주 쓰는 기능을 반복합니다.</p></article></div></div></section>
 <section class="section white"><div class="wrap profile-data">${sectionHeading('프로필 정보','확인된 내용부터 차근차근 공개합니다','경력과 자격은 증빙 자료와 대조한 뒤 아래 구조에 추가합니다.')}<dl><div><dt>경력</dt><dd>확인 후 입력 예정</dd></div><div><dt>자격</dt><dd>확인 후 입력 예정</dd></div><div><dt>주요 교육 대상</dt><dd>소상공인 · 시니어 · 기관</dd></div><div><dt>문의 채널</dt><dd>운영 방식 확정 후 공개 예정</dd></div></dl></div></section>
 ${ctaSection('수업 대상과 목표가 정해졌다면', '참여자의 경험과 원하는 결과물을 알려주세요.', '/contact/', '강의 방향 상담하기')}`);
@@ -116,7 +139,7 @@ ${ctaSection('참여자의 기종과 경험을 알려주세요', '수업 속도�
 
 const field = layout('field', `
 <section class="page-hero"><div class="wrap">${breadcrumb([['홈','/'],['교육 현장']])}<p class="eyebrow">FIELD NOTES</p><h1>말보다 수업 현장과<br>결과물로 보여드립니다</h1><p class="lead">수업 장면, 완성 결과물, 교육 목표를 함께 기록하는 포트폴리오 페이지입니다.</p></div></section>
-<section class="section white"><div class="wrap"><div class="card-grid three">${caseCard({number:'01',tag:'소상공인 AI',title:'우리 가게 홍보물 만들기',description:'기관·일시·수업 목표·완성물로 구성할 사례 카드입니다.'})}${caseCard({number:'02',tag:'시니어 스마트폰',title:'내 폰으로 생활 기능 연습',description:'학습자의 손과 화면, 수업 결과를 보여줄 사례 카드입니다.'})}${caseCard({number:'03',tag:'기관 출강',title:'대상별 맞춤 수업',description:'기관의 과제와 강의 설계 과정을 담을 사례 카드입니다.'})}</div><aside class="notice"><strong>공개 전 확인 원칙</strong><p>기관명·인물 사진·결과물의 사용 허락을 확인합니다. 수강생 수와 성과 수치는 원자료와 일치할 때만 표기합니다.</p></aside></div></section>
+<section class="section white"><div class="wrap"><div class="card-grid three">${caseCard({id:'business-ai',number:'01',tag:'소상공인 AI',title:'우리 가게 홍보물 만들기',description:'기관·일시·수업 목표·완성물로 구성할 사례 카드입니다.'})}${caseCard({id:'senior-smartphone',number:'02',tag:'시니어 스마트폰',title:'내 폰으로 생활 기능 연습',description:'학습자의 손과 화면, 수업 결과를 보여줄 사례 카드입니다.'})}${caseCard({id:'organization',number:'03',tag:'기관 출강',title:'대상별 맞춤 수업',description:'기관의 과제와 강의 설계 과정을 담을 사례 카드입니다.'})}</div><aside class="notice"><strong>공개 전 확인 원칙</strong><p>기관명·인물 사진·결과물의 사용 허락을 확인합니다. 수강생 수와 성과 수치는 원자료와 일치할 때만 표기합니다.</p></aside></div></section>
 ${ctaSection('비슷한 교육을 계획하고 계신가요?', '대상, 목표, 수업 환경을 알려주시면 맞춤 구성 가능 여부를 안내합니다.')}`);
 
 const faqs = [
@@ -126,9 +149,16 @@ const faqs = [
   ['강의 비용과 기간은 어떻게 정하나요?', '회차, 시간, 인원, 이동 거리, 교재와 준비 범위에 따라 제안합니다. 문의 시 조건을 알려주시면 견적 기준을 안내할 수 있습니다.'],
 ];
 
+const testimonials = [
+  { quote: '처음엔 AI가 너무 어렵게 느껴졌는데 오정숙 선생님이 하나하나 알려주셔서 저도 할 수 있다는 자신감이 생겼어요! 지금은 매일 AI를 쓰고 있답니다', author: '김○○', context: '(50대 주부)', course: '생성형 AI 활용 교육 수강' },
+  { quote: 'AI로 홍보 콘텐츠 만드는 법을 배우고 나서 인스타 반응이 완전히 달라졌어요. 혼자서도 콘텐츠를 뚝딱 만들 수 있게 됐습니다!', author: '이○○', context: '(소상공인)', course: '소상공인 AI 마케팅 교육 수강' },
+  { quote: '랜딩페이지를 직접 만들어서 제 강사 브랜드를 시작할 수 있었어요. URL이 생긴 순간 정말 뿌듯했습니다', author: '박○○', context: '(예비강사)', course: '디지털 자립 & 브랜딩 교육 수강' },
+  { quote: '제 업종에 맞춰서 해시태그 설정부터 피드 디자인, 릴스 기획까지 1:1 맞춤형으로 짚어주셔서 인스타를 통한 예약 문의와 방문이 정말 많이 늘었어요!', author: '최○○', context: '(공방 운영)', course: '업종별 인스타 마케팅 실전 교육 수강' },
+];
+
 const reviews = layout('reviews', `
-<section class="page-hero"><div class="wrap">${breadcrumb([['홈','/'],['후기·FAQ']])}<p class="eyebrow">REVIEWS & QUESTIONS</p><h1>수업이 궁금할 때<br>먼저 살펴보세요</h1><p class="lead">실제 수강 후기와 자주 묻는 질문을 모을 자리입니다.</p></div></section>
-<section class="section white"><div class="wrap">${sectionHeading('수강 후기','실제 목소리를 담겠습니다','후기는 원문과 공개 동의를 확인한 뒤 수강 과정·시기를 함께 표시합니다.')}<div class="card-grid two"><article class="review-card placeholder"><span class="review-status">후기 등록 대기</span><blockquote>공개 동의를 받은 실제 후기 원문을 이곳에 등록합니다.</blockquote><p>소상공인 AI 마케팅 · 과정과 시기 확인 후 입력</p></article><article class="review-card placeholder"><span class="review-status">후기 등록 대기</span><blockquote>가짜 후기를 사용하지 않고 확인된 내용만 공개합니다.</blockquote><p>시니어 스마트폰 · 과정과 시기 확인 후 입력</p></article></div></div></section>
+<section class="page-hero"><div class="wrap">${breadcrumb([['홈','/'],['후기·FAQ']])}<p class="eyebrow">REVIEWS & QUESTIONS</p><h1>수업이 궁금할 때<br>먼저 살펴보세요</h1><p class="lead">수강생이 직접 경험한 변화와 강의 전 자주 묻는 질문을 확인해보세요.</p></div></section>
+<section class="section white"><div class="wrap">${sectionHeading('수강 후기','직접 변화를 경험한 분들이에요','기존 공개 랜딩페이지의 후기 원문과 마스킹된 이름·수강 과정을 옮겼습니다.')}<div class="review-grid">${testimonials.map(reviewCard).join('')}</div><p class="review-source-note">이름은 기존 공개 원문의 표기대로 마스킹했습니다.</p></div></section>
 <section class="section soft"><div class="wrap narrow">${sectionHeading('자주 묻는 질문','강의 전에 확인하세요','FAQ는 키보드로도 펼치고 닫을 수 있습니다.')}${faqAccordion(faqs)}</div></section>
 ${ctaSection('궁금한 내용이 더 있나요?', '문의 조건을 알려주시면 확인 가능한 범위에서 안내합니다.')}`);
 
@@ -170,6 +200,8 @@ async function writeOutput(relativePath, contents) {
 
 await mkdir(path.join(dist, 'assets'), { recursive: true });
 await copyFile(profileSource, path.join(dist, 'assets', 'oh-jungsook-profile.png'));
+await copyFile(logoSource, path.join(dist, 'assets', 'ttokdi-logo.png'));
+for (const source of fieldPhotoSources) await copyFile(source, path.join(dist, 'assets', path.basename(source)));
 await copyFile(path.join(root, 'src', 'site.css'), path.join(dist, 'assets', 'site.css'));
 await copyFile(path.join(root, 'src', 'site.js'), path.join(dist, 'assets', 'site.js'));
 
