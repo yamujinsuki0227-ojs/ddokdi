@@ -1,13 +1,10 @@
 {
-  "name": "ddokdi-teacher-site",
-  "version": "1.0.0",
+  "name": "ddokdi-second-site",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node src/site.mjs",
-    "dev": "node scripts/serve.mjs",
-    "lint": "node --check src/site.mjs && node --check src/site.js && node scripts/check-site.mjs --lint",
-    "typecheck": "node --check src/site.mjs && node --check src/site.js",
-    "test": "node scripts/check-site.mjs && node scripts/smoke-server.mjs"
+    "build": "node build.mjs",
+    "preview": "node preview.mjs",
+    "check": "node check.mjs && node test-routes.mjs"
   }
 }
